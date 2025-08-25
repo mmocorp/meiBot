@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Polite Chinese Robot Playground 🤖</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(to bottom, #e0f7fa, #fff);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 { color: #d32f2f; text-align: center; }
+  #robot-form { margin-bottom: 20px; }
+  input, select, button {
+    padding: 10px;
+    margin: 5px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 1px solid #0288d1;
+  }
+  button { background-color: #0288d1; color: white; border: none; cursor: pointer; }
+  button:hover { background-color: #0277bd; }
+  .robot-container {
+    background: #fff;
+    border-radius: 25px;
+    padding: 20px;
+    width: 350px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .robot-avatar {
+    width: 120px;
+    height: 120px;
+    background: #0288d1;
+    border-radius: 50%;
+    margin: 0 auto 15px auto;
+    position: relative;
+  }
+  .eye { width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: 30px; }
+  .eye.left { left: 25px; } .eye.right { right: 25px; }
+  .pupil { width: 10px; height: 10px; background: black; border-radius: 50%; position: absolute; top: 5px; left: 5px; }
+  .mouth { width: 60px; height: 10px; background: black; border-radius: 0 0 30px 30px; margin: 70px auto 0 auto; transition: transform 0.2s; }
+  .output { margin-top: 15px; font-size: 16px; min-height: 50px; color: #555; max-height: 100px; overflow-y: auto; text-align: left; }
+  .command-buttons button { width: 100px; margin: 2px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<h1>Super Polite Chinese Robot Playground 🤖</h1>
+
+<div id="robot-form">
+  <input type="text" id="robot-name" placeholder="Enter Robot Name" />
+  <select id="robot-personality">
+    <option value="polite">Polite</option>
+    <option value="funny">Funny</option>
+    <option value="serious">Serious</option>
+  </select>
+  <button onclick="createRobot()">Create Robot</button>
+</div>
+
+<div id="robots"></div>
+
+<script>
+let robotCount = 0;
+
+function speak(text, lang='zh-CN') {
+  const msg = new SpeechSynthesisUtterance();
+  msg.text = text;
+  msg.lang = lang;
+  window.speechSynthesis.speak(msg);
+}
+
+function animateMouth(mouth) {
+  mouth.style.transform = "scaleY(2)";
+  setTimeout(()=>{mouth.style.transform = "scaleY(1)";}, 400);
+}
+
+function executeCommand(robotId, commandInput, output, mouth, name, personality) {
+  const command = commandInput.value.trim().toLowerCase();
+  animateMouth(mouth);
+
+  if(!command) {
+    const response = "请说点什么… (Please say something…)";
+    output.innerHTML += `<div>${name}: ${response}</div>`;
+    speak(response);
+    return;
+  }
+
+  let response = "";
+
+  // Personality variations
+  if(personality === "polite") {
+    if(command.includes("make") || command.includes("robot")) response = "好的，我会制作一个机器人。请稍等… (Okay, I will make a robot. Please wait…)";
+    else if(command.includes("hello")) response = "你好！请问我能帮您做什么？ (Hello! How can I help you?)";
+    else if(command.includes("time")) {
+      const now = new Date();
+      response = `现在时间是 ${now.getHours()} 点 ${now.getMinutes()} 分。 (The time now is ${now.getHours()}:${now.getMinutes()})`;
+    } else if(command.includes("joke")) response = "哈哈，我的笑话来了：为什么机器人不怕生病？因为它们有防病毒软件！ (Haha, why don’t robots get sick? Because they have antivirus!)";
+    else response = "抱歉，我不明白。请再说一遍好吗？ (Sorry, I don’t understand. Could you say it again?)";
+  } else if(personality === "funny") {
+    response = "哈哈，我正在开玩笑中… 🤪";
+  } else if(personality === "serious") {
+    response = "嗯…让我认真思考一下… 🤖";
+  }
+
+  output.innerHTML += `<div>${name}: ${response}</div>`;
+  output.scrollTop = output.scrollHeight;
+  speak(response);
+  commandInput.value = "";
+}
+
+function createRobot() {
+  robotCount++;
+  const name = document.getElementById("robot-name").value || `Robot${robotCount}`;
+  const personality = document.getElementById("robot-personality").value;
+  const robotsDiv = document.getElementById("robots");
+
+  const robotDiv = document.createElement("div");
+  robotDiv.className = "robot-container";
+  robotDiv.id = `robot${robotCount}`;
+  robotDiv.innerHTML = `
+    <div class="robot-avatar">
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="mouth" id="mouth${robotCount}"></div>
+    </div>
+    <h2>${name}</h2>
+    <input type="text" id="command${robotCount}" placeholder="Type your command..." />
+    <div class="command-buttons">
+      <button onclick="quickCommand(${robotCount}, 'hello')">Hello</button>
+      <button onclick="quickCommand(${robotCount}, 'time')">Time</button>
+      <button onclick="quickCommand(${robotCount}, 'joke')">Joke</button>
+      <button onclick="quickCommand(${robotCount}, 'make robot')">Make Robot</button>
+    </div>
+    <button onclick="executeCommand(${robotCount}, document.getElementById('command${robotCount}'), document.getElementById('output${robotCount}'), document.getElementById('mouth${robotCount}'), '${name}', '${personality}')">Send</button>
+    <div class="output" id="output${robotCount}"></div>
+  `;
+  robotsDiv.appendChild(robotDiv);
+  document.getElementById("robot-name").value = "";
+}
+
+function quickCommand(robotId, command) {
+  const commandInput = document.getElementById(`command${robotId}`);
+  commandInput.value = command;
+  const output = document.getElementById(`output${robotId}`);
+  const mouth = document.getElementById(`mouth${robotId}`);
+  const name = document.querySelector(`#robot${robotId} h2`).innerText;
+  const personality = document.getElementById("robot-personality").value;
+  executeCommand(robotId, commandInput, output, mouth, name, personality);
+}
+</script>
+
+</body>
+</html>
